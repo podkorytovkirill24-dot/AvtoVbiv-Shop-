@@ -238,6 +238,13 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                 )
             return
 
+        if not (cfg.crypto_pay_token or "").strip():
+            await query.message.reply_text(
+                "Оплата временно недоступна: не настроен CRYPTO_PAY_TOKEN.\n"
+                "Напишите администратору."
+            )
+            return
+
         description = f"AUTO VBIV: {plan.title}"
         payload = f"user_{user_id}_{plan.key}_{now_ts()}"
         try:

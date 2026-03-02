@@ -58,6 +58,21 @@ def parse_id_set(raw: str) -> set:
     return result
 
 
+def env_first(*names: str) -> str:
+    for name in names:
+        value = os.getenv(name)
+        if value and str(value).strip():
+            return str(value).strip()
+
+    wanted = {item.strip().upper() for item in names if item}
+    for key, value in os.environ.items():
+        if not key:
+            continue
+        if key.strip().upper() in wanted and str(value).strip():
+            return str(value).strip()
+    return ""
+
+
 @dataclass
 class Plan:
     key: str
@@ -87,13 +102,26 @@ class SalesConfig:
     def from_env(project_root: Path) -> "SalesConfig":
         load_env(str(project_root / ".env"))
 
-        sales_bot_token = os.getenv("SALES_BOT_TOKEN", "").strip()
+        sales_bot_token = env_first(
+            "SALES_BOT_TOKEN",
+            "BOT_TOKEN",
+            "TELEGRAM_BOT_TOKEN",
+            "BOT_API_TOKEN",
+            "API_TOKEN",
+            "TOKEN",
+        )
         if not sales_bot_token:
-            raise RuntimeError("SALES_BOT_TOKEN ne ukazan v .env")
+            raise RuntimeError(
+                "Не найден токен sales-бота. "
+                "Укажите SALES_BOT_TOKEN (или BOT_TOKEN/TELEGRAM_BOT_TOKEN) в env."
+            )
 
-        crypto_pay_token = os.getenv("CRYPTO_PAY_TOKEN", "").strip()
-        if not crypto_pay_token:
-            raise RuntimeError("CRYPTO_PAY_TOKEN ne ukazan v .env")
+        crypto_pay_token = env_first(
+            "CRYPTO_PAY_TOKEN",
+            "CRYPTO_PAY_API_TOKEN",
+            "CRYPTOBOT_PAY_TOKEN",
+            "CRYPTO_TOKEN",
+        )
 
         db_path = Path(os.getenv("SALES_DB_PATH", str(project_root / "sales.db"))).expanduser()
         if not db_path.is_absolute():
